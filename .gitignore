@@ -78,3 +78,9 @@ debian/.debhelper/*
 debian/files
 debian/rustyrig-callsign-lookup.substvars
 debian/rustyrig-callsign-lookup/*
+
+# Generated Debian binary package staging trees (not packaging sources)
+/debian/rustyrig-callsign-lookup/
+
+# Versioned shared-library build products
+*.so.*
