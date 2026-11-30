@@ -1,3 +1,9 @@
+rustyrig-callsign-lookup (1.0.7-1) unstable; urgency=medium
+
+  * Release upstream version 1.0.7.
+
+ -- Pripyat Automations <dangerousdevices@istabpeople.com>  Sun, 29 Nov 2026 20:51:00 -0500
+
 rustyrig-callsign-lookup (1.0.6-1) unstable; urgency=medium
 
   * Release upstream version 1.0.6.
