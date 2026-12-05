@@ -1,5 +1,5 @@
 Name: rustyrig-callsign-lookup
-Version: 1.0.7
+Version: 1.0.8
 Release: 1%{?dist}
 Summary: Standalone RustyRig callsign lookup helper
 License: MIT
