@@ -7,7 +7,7 @@
 #include <librustyaxe/core.h>
 #include "ft8goblin_types.h"
 
-#if     !defined(_fcc_db_h)
+#if !defined(_fcc_db_h)
 #define _fcc_db_h
 
 #ifdef __cplusplus

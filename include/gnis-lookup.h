@@ -4,7 +4,7 @@
 // The software is not for sale. It is freely available, always.
 //
 // Licensed under MIT license, if built without mongoose or GPL if built with.
-#if     !defined(_gnis_lookup_h)
+#if !defined(_gnis_lookup_h)
 #define _gnis_lookup_h
 
 #ifdef __cplusplus

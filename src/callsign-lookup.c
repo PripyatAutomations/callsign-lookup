@@ -41,11 +41,9 @@ typedef struct {
    int fd;
 } InputBuffer;
 
-struct Config Config = {
-   .cache_default_expiry = 86400 * 3,  // 3 days
-   .offline = true,
-   .use_cache = true
-};
+struct Config Config = {.cache_default_expiry = 86400 * 3, // 3 days
+                        .offline = true,
+                        .use_cache = true};
 
 // globals.. yuck ;)
 static const char *callsign_cache_db = NULL;
@@ -55,19 +53,13 @@ bool callsign_quiet = false;
 static Database *calldata_cache = NULL, *calldata_uls = NULL;
 static int callsign_max_requests = 0, callsign_ttl_requests = 0;
 static const char *my_grid = NULL;
-static Coordinates my_coords = {
-   0, 0
-};
+static Coordinates my_coords = {0, 0};
 
 static sqlite3_stmt *cache_insert_stmt = NULL;
 static sqlite3_stmt *cache_select_stmt = NULL;
 static sqlite3_stmt *cache_expire_stmt = NULL;
 
-static const char *configs[] = {
-   "/etc/rustyrig/callsign-lookup.cfg",
-   "./config/callsign-lookup.cfg",
-   "~/.config/callsign-lookup.cfg"
-};
+static const char *configs[] = {"/etc/rustyrig/callsign-lookup.cfg", "./config/callsign-lookup.cfg", "~/.config/callsign-lookup.cfg"};
 
 static const int num_configs = sizeof(configs) / sizeof(configs[0]);
 
@@ -177,12 +169,12 @@ static void callsign_lookup_setup(void) {
          Config.use_cache = false;
          calldata_cache = NULL;
       } else {
-         const char *schema =
-            "CREATE TABLE IF NOT EXISTS cache ("
-            "cache_id INTEGER PRIMARY KEY AUTOINCREMENT, callsign VARCHAR(24) UNIQUE,"
-            "dxcc TEXT, aliases TEXT, first_name TEXT, last_name TEXT, addr1 TEXT, addr2 TEXT,"
-            "state TEXT, zip TEXT, grid TEXT, country TEXT, latitude FLOAT, longitude FLOAT,"
-            "county TEXT, class TEXT, codes TEXT, email TEXT, u_views INT, effective DATE," "expires DATE, cache_expires TIMESTAMP, cache_fetched TIMESTAMP);";
+         const char *schema = "CREATE TABLE IF NOT EXISTS cache ("
+                              "cache_id INTEGER PRIMARY KEY AUTOINCREMENT, callsign VARCHAR(24) UNIQUE,"
+                              "dxcc TEXT, aliases TEXT, first_name TEXT, last_name TEXT, addr1 TEXT, addr2 TEXT,"
+                              "state TEXT, zip TEXT, grid TEXT, country TEXT, latitude FLOAT, longitude FLOAT,"
+                              "county TEXT, class TEXT, codes TEXT, email TEXT, u_views INT, effective DATE,"
+                              "expires DATE, cache_expires TIMESTAMP, cache_fetched TIMESTAMP);";
          char *schema_error = NULL;
 
          if (sqlite3_exec(calldata_cache->hndl.sqlite3, schema, NULL, NULL, &schema_error) != SQLITE_OK) {
@@ -238,19 +230,21 @@ bool callsign_cache_save(calldata_t *cp) {
    // initialize or reset prepared statement as needed
    if (cache_insert_stmt == NULL) {
       const char *sql = "INSERT OR REPLACE INTO cache "
-         "(callsign, dxcc, aliases, first_name, last_name, addr1, addr2,"
-         "state, zip, grid, country, latitude, longitude, county, class,"
-         "codes, email, u_views, effective, expires, cache_expires,"
-         "cache_fetched) VALUES"
-         "( UPPER(@CALL), @DXCC, @ALIAS, @FNAME, @LNAME, @ADDRA, @ADDRB, "
-         "@STATE, @ZIP, @GRID, @COUNTRY, @LAT, @LON, @COUNTY, @CLASS, @CODE, @EMAIL, @VIEWS, @EFF, @EXP, @CEXP, @CFETCH);";
+                        "(callsign, dxcc, aliases, first_name, last_name, addr1, addr2,"
+                        "state, zip, grid, country, latitude, longitude, county, class,"
+                        "codes, email, u_views, effective, expires, cache_expires,"
+                        "cache_fetched) VALUES"
+                        "( UPPER(@CALL), @DXCC, @ALIAS, @FNAME, @LNAME, @ADDRA, @ADDRB, "
+                        "@STATE, @ZIP, @GRID, @COUNTRY, @LAT, @LON, @COUNTY, @CLASS, @CODE, @EMAIL, @VIEWS, @EFF, @EXP, @CEXP, @CFETCH);";
 
       rc = sqlite3_prepare_v2(calldata_cache->hndl.sqlite3, sql, -1, &cache_insert_stmt, 0);
 
       if (rc != SQLITE_OK) {
          sqlite3_reset(cache_insert_stmt);
-         log_send(mainlog, LOG_WARNING, "Error preparing statement for cache insert of record for %s: "
-            "%s\n", cp->callsign, sqlite3_errmsg(calldata_cache->hndl.sqlite3));
+         log_send(mainlog, LOG_WARNING,
+                  "Error preparing statement for cache insert of record for %s: "
+                  "%s\n",
+                  cp->callsign, sqlite3_errmsg(calldata_cache->hndl.sqlite3));
       }
    } else {
       sqlite3_reset(cache_insert_stmt);
@@ -313,9 +307,9 @@ bool callsign_cache_save(calldata_t *cp) {
    if (rc == SQLITE_OK) {
       // nothing to do here...
       return true;
-//   } else {
+      //   } else {
       log_send(mainlog, LOG_DEBUG, "calldata_cache_save: rc: %d", rc);
-//      log_send(mainlog, LOG_WARNING, "inserting %s into calldata cache failed: %s", cp->callsign, sqlite3_errmsg(calldata_cache->hndl.sqlite3));
+      //      log_send(mainlog, LOG_WARNING, "inserting %s into calldata cache failed: %s", cp->callsign, sqlite3_errmsg(calldata_cache->hndl.sqlite3));
    }
 
    return false;
@@ -352,7 +346,7 @@ calldata_t *callsign_cache_find(const char *callsign) {
          rc = sqlite3_bind_text(cache_select_stmt, 1, callsign, -1, SQLITE_TRANSIENT);
 
          if (rc == SQLITE_OK) {
-//            log_send(mainlog, LOG_DEBUG, "prepared cache SELECT statement succesfully");
+            //            log_send(mainlog, LOG_DEBUG, "prepared cache SELECT statement succesfully");
          } else {
             log_send(mainlog, LOG_WARNING, "sqlite3_bind_text cache select callsign failed: %s", sqlite3_errmsg(calldata_cache->hndl.sqlite3));
             free(cd);
@@ -360,8 +354,10 @@ calldata_t *callsign_cache_find(const char *callsign) {
             return NULL;
          }
       } else {
-         log_send(mainlog, LOG_WARNING, "Error preparing statement for cache select of record for %s: "
-            "%s\n", callsign, sqlite3_errmsg(calldata_cache->hndl.sqlite3));
+         log_send(mainlog, LOG_WARNING,
+                  "Error preparing statement for cache select of record for %s: "
+                  "%s\n",
+                  callsign, sqlite3_errmsg(calldata_cache->hndl.sqlite3));
          free(cd);
 
          return NULL;
@@ -388,7 +384,7 @@ calldata_t *callsign_cache_find(const char *callsign) {
       // Find column names, so we can avoid trying to refer to them by number
       int cols = sqlite3_column_count(cache_select_stmt);
 
-      for (int i = 0 ; i < cols ; i++) {
+      for (int i = 0; i < cols; i++) {
          const char *cname = sqlite3_column_name(cache_select_stmt, i);
 
          if (strcasecmp(cname, "callsign") == 0) {
@@ -487,8 +483,10 @@ calldata_t *callsign_cache_find(const char *callsign) {
       if (Config.offline) {
          // are we configured to discard even when offline?
          if (!callsign_keep_stale_offline) {
-            log_send(mainlog, LOG_WARNING, "cache expiry: record for %s is %lu seconds old (%lu expiry), forcing cache "
-               "deletion", cd->callsign, (now - cd->cache_fetched), (cd->cache_expiry - cd->cache_fetched));
+            log_send(mainlog, LOG_WARNING,
+                     "cache expiry: record for %s is %lu seconds old (%lu expiry), forcing cache "
+                     "deletion",
+                     cd->callsign, (now - cd->cache_fetched), (cd->cache_expiry - cd->cache_fetched));
 
             // we should run a SQL expiry here to delete stale records
             run_sql_expire();
@@ -505,7 +503,7 @@ calldata_t *callsign_cache_find(const char *callsign) {
          free(cd);
          cd = NULL;
       }
-   }                            // expired?
+   } // expired?
 
    return cd;
 }
@@ -596,9 +594,7 @@ static void exit_fix_config(void) {
    exit(255);
 }
 
-static const char *origin_name[5] = {
-   "NONE", "ULS", "QRZ", "CACHE", NULL
-};
+static const char *origin_name[5] = {"NONE", "ULS", "QRZ", "CACHE", NULL};
 
 static void init_my_coords(void) {
    const char *coords = cfg_get("site:coordinates");
@@ -610,7 +606,7 @@ static void init_my_coords(void) {
       if (comma == NULL) {
          log_send(mainlog, LOG_CRIT, "cfg:site:coordinates is invalid (missing comma)!");
       } else {
-         comma++;               // skip the comma
+         comma++; // skip the comma
 
          if (comma == NULL) {
             // this is an error
@@ -621,8 +617,8 @@ static void init_my_coords(void) {
                comma++;
             }
          }
-         float lat = atof(coords);  // this stops at the comma after latitude
-         float lon = atof(comma);   // this stops at any text after longitude
+         float lat = atof(coords); // this stops at the comma after latitude
+         float lon = atof(comma);  // this stops at any text after longitude
          my_coords.latitude = lat;
          my_coords.longitude = lon;
       }
@@ -877,9 +873,7 @@ static bool parse_request(const char *line) {
          return false;
       }
    } else if (strncasecmp(line, "/GRID", 5) == 0) {
-      Coordinates coord = {
-         0, 0
-      };
+      Coordinates coord = {0, 0};
       const char *point = line + 6;
       const char *comma = NULL;
       char dupe_point[11];
@@ -914,7 +908,7 @@ static bool parse_request(const char *line) {
             memcpy(dupe_point, p, point_len);
 
             // upper case it, for readability
-            for (int i = 0 ; i < point_len ; i++) {
+            for (int i = 0; i < point_len; i++) {
                // upper case all letters
                if (!isdigit(dupe_point[i])) {
                   dupe_point[i] = toupper(point[i]);
@@ -937,10 +931,10 @@ static bool parse_request(const char *line) {
 
             if (lat_dot != NULL && lon_dot != NULL) {
                const char *lon_end = lon_dot + strlen(lon_dot);
-               lat_digits = (int)((comma - 1) - (lat_dot + 1));   // get lat length
-               comma++;         // skip the comma
-               lon_digits = (int)(lon_end - (lon_dot + 1)); // figure out lon length
-//              log_send(mainlog, LOG_DEBUG, "precision: lat_digits: %lu, lon_digits: %lu", lat_digits, lon_digits);
+               lat_digits = (int)((comma - 1) - (lat_dot + 1)); // get lat length
+               comma++;                                         // skip the comma
+               lon_digits = (int)(lon_end - (lon_dot + 1));     // figure out lon length
+               //              log_send(mainlog, LOG_DEBUG, "precision: lat_digits: %lu, lon_digits: %lu", lat_digits, lon_digits);
             } else {
                fprintf(stdout, "+ERROR: You must specify at least one decimal place for each coordinate\n");
 
@@ -970,8 +964,8 @@ static bool parse_request(const char *line) {
                }
             }
 
-            float lat = atof(p); // this stops at the comma after latitude
-            float lon = atof(comma);   // this stops at any text after longitude
+            float lat = atof(p);     // this stops at the comma after latitude
+            float lon = atof(comma); // this stops at any text after longitude
             coord.latitude = lat;
             coord.longitude = lon;
             their_grid = latlon2maidenhead(&coord);
@@ -989,7 +983,7 @@ static bool parse_request(const char *line) {
       }
 
       // XXX: this is ugly, can we make it more compact?
-//     fprintf(stdout, "WGS-84: %*f, %*f\n", coord.precision, coord.latitude, coord.precision, coord.longitude);
+      //     fprintf(stdout, "WGS-84: %*f, %*f\n", coord.precision, coord.latitude, coord.precision, coord.longitude);
       if (coord.precision >= 5) {
          fprintf(stdout, "WGS-84: %.5f, %.5f\n", coord.latitude, coord.longitude);
       } else if (coord.precision <= 4) {
@@ -1032,7 +1026,7 @@ static void stdin_cb(EV_P_ ev_io *w, int revents) {
       return;
    }
 
-   InputBuffer *input = (InputBuffer *) w->data;
+   InputBuffer *input = (InputBuffer *)w->data;
    ssize_t bytesRead = read(STDIN_FILENO, input->buffer + input->length, BUFFER_SIZE - input->length);
 
    if (bytesRead < 0) {
@@ -1058,7 +1052,7 @@ static void stdin_cb(EV_P_ ev_io *w, int revents) {
    // Process complete lines
    char *newline;
    while ((newline = strchr(input->buffer, '\n')) != NULL) {
-      *newline = '\0';          // Replace newline character with null terminator
+      *newline = '\0'; // Replace newline character with null terminator
       parse_request(input->buffer);
       fflush(stdout);
       memmove(input->buffer, newline + 1, input->length - (newline - input->buffer));
@@ -1069,12 +1063,12 @@ static void stdin_cb(EV_P_ ev_io *w, int revents) {
    if (input->length == BUFFER_SIZE) {
       fprintf(stdout, "+ERROR Input buffer full, discarding incomplete line: %s\n", input->buffer);
       fflush(stdout);
-      input->length = 0;        // Discard the incomplete line
+      input->length = 0; // Discard the incomplete line
    }
 }
 
 static void periodic_cb(EV_P_ ev_timer *w, int revents) {
-   now = time(NULL);            // update our shared timestamp
+   now = time(NULL); // update our shared timestamp
 
    // every 3 hours, expire old cache data entries
    if ((now % 10800) == 0) {
@@ -1093,7 +1087,7 @@ int main(int argc, char **argv) {
    const char *grid_query = NULL;
    bool no_cache = false;
 
-#if     defined(DEBUG)
+#if defined(DEBUG)
    // setup logging for address sanitizers early
    setenv("ASAN_OPTIONS", "log_path=asan.log", 1);
    setenv("UBSAN_OPTIONS", "log_path=ubsan.log", 1);
@@ -1203,12 +1197,11 @@ int main(int argc, char **argv) {
    // initialize things
    callsign_lookup_setup();
 
-
    printf("+NOTICE This server is experimental. Please feel free to suggest improvements or send patches\n");
    printf("+NOTICE Use /HELP to see available commands.\n");
    printf("+PROTO %d mytime=%lu\n", PROTO_VER, now);
-   printf("+OK %s/%s ready to answer requests. QRZ: %s%s, ULS: %s, GNIS: %s, Cache: %s\n", progname, VERSION, (Config.use_qrz ? "On" : "Off"), (Config.offline ?
-      " (offline)" : ""), (Config.use_uls ? "On" : "Off"), (use_gnis ? "On" : "Off"), (Config.use_cache ? "On" : "Off"));
+   printf("+OK %s/%s ready to answer requests. QRZ: %s%s, ULS: %s, GNIS: %s, Cache: %s\n", progname, VERSION, (Config.use_qrz ? "On" : "Off"),
+          (Config.offline ? " (offline)" : ""), (Config.use_uls ? "On" : "Off"), (use_gnis ? "On" : "Off"), (Config.use_cache ? "On" : "Off"));
    // The helper is normally connected to a pipe.  Do not leave the ready
    // banner buffered while the parent waits for it before sending a request.
    fflush(stdout);
@@ -1224,7 +1217,7 @@ int main(int argc, char **argv) {
       fprintf(stdout, "+GOODBYE Hope you had a nice session! Exiting.\n");
       dying = true;
    } else if (optind < argc) {
-      for (int i = optind ; i < argc ; i++) {
+      for (int i = optind; i < argc; i++) {
          char *callsign = argv[i];
          calldata_t *calldata = NULL;
 
@@ -1250,9 +1243,11 @@ int main(int argc, char **argv) {
 
       dying = true;
    } else {
-      log_send(mainlog, LOG_INFO, "%s/%s ready to answer requests. QRZ: %s, ULS: %s, GNIS: %s, Cache: "
-         "%s", progname, VERSION, (Config.use_qrz ? "On" : "Off"), (Config.use_uls ? "On" : "Off"), (use_gnis ? "On" : "Off"), (Config.use_cache ? "On" : "Off")
-         );
+      log_send(mainlog, LOG_INFO,
+               "%s/%s ready to answer requests. QRZ: %s, ULS: %s, GNIS: %s, Cache: "
+               "%s",
+               progname, VERSION, (Config.use_qrz ? "On" : "Off"), (Config.use_uls ? "On" : "Off"), (use_gnis ? "On" : "Off"),
+               (Config.use_cache ? "On" : "Off"));
    }
 
    // run the EV main loop...

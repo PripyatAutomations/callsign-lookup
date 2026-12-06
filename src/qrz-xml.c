@@ -22,7 +22,7 @@
 #include "ft8goblin_types.h"
 #include "qrz-xml.h"
 
-extern struct Config Config;    // in callsign-lookup.c
+extern struct Config Config; // in callsign-lookup.c
 extern char *progname;
 static const char *qrz_user = NULL, *qrz_pass = NULL, *qrz_api_key = NULL, *qrz_api_url;
 static qrz_session_t *qrz_session = NULL;
@@ -89,7 +89,7 @@ bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
          memset(newkey, 0, key_len + 1);
          snprintf(newkey, key_len + 1, "%s", key);
 
-//         log_send(mainlog, LOG_DEBUG, "qrz_xml_api: Got session key: %s, key_len: %lu", newkey, key_len);
+         //         log_send(mainlog, LOG_DEBUG, "qrz_xml_api: Got session key: %s, key_len: %lu", newkey, key_len);
          // We need to deal with the case of QRZ returning a new key when one expires during a lookup, however...
          // In theory, this will be slightly less CPU cycles in the frequent case the key is unchanged.
          if (strncmp(q->key, newkey, MAX(key_len, strlen(q->key))) != 0) {
@@ -97,7 +97,7 @@ bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
             snprintf(q->key, 33, "%s", newkey);
          }
       }
-   }                            // key != NULL
+   } // key != NULL
 
    char *sub_exp = strstr(buf, "<SubExp>");
    char *new_sub_exp = NULL;
@@ -114,7 +114,7 @@ bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
          memset(new_sub_exp, 0, sub_exp_len + 1);
          snprintf(new_sub_exp, sub_exp_len + 1, "%s", sub_exp);
 
-//         log_send(mainlog, LOG_DEBUG, "qrz_xml_api: Got SubExp: %s, len: %lu", new_sub_exp, sub_exp_len);
+         //         log_send(mainlog, LOG_DEBUG, "qrz_xml_api: Got SubExp: %s, len: %lu", new_sub_exp, sub_exp_len);
 
          struct tm tm;
          time_t myret = -1;
@@ -124,7 +124,7 @@ bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
 
          qrz_session->sub_expiration = myret;
       }
-   }                            // sub_exp != NULL
+   } // sub_exp != NULL
    char *countp = strstr(buf, "<Count>");
    uint64_t new_count = 0;
 
@@ -148,10 +148,10 @@ bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
             log_send(mainlog, LOG_CRIT, "qrz_xml_api: Got invalid response from atoi: %d: %s", errno, strerror(errno));
          } else {
             q->count = n;
-//            log_send(mainlog, LOG_DEBUG, "qrz_xml_api: Got Count: %d", q->count);
+            //            log_send(mainlog, LOG_DEBUG, "qrz_xml_api: Got Count: %d", q->count);
          }
       }
-   }                            // count != NULL
+   } // count != NULL
 
    // is the session started?
    if (q->sub_expiration > 0 && q->key[0] != '\0' && q->count >= -1) {
@@ -176,13 +176,17 @@ bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
             log_send(mainlog, LOG_NOTICE, "QRZ subscription expires within 90 days (%d days).", (now - q->sub_expiration) / 86400);
          } else if (q->sub_expiration <= now + 5184000) {
             // <= 60 days
-            log_send(mainlog, LOG_NOTICE, "QRZ subscription expires within 60 days (%d days), you should consider renewing "
-               "soon...", (now - q->sub_expiration) / 86400);
+            log_send(mainlog, LOG_NOTICE,
+                     "QRZ subscription expires within 60 days (%d days), you should consider renewing "
+                     "soon...",
+                     (now - q->sub_expiration) / 86400);
          } else if (q->sub_expiration <= now + 2592000) {
             // <= 30 days
             // XXX: this should pop up a dialog once per session to alert the user
-            log_send(mainlog, LOG_CRIT, "QRZ subscription expires within 30 days (%d days), you really should renew "
-               "soon...", (now - q->sub_expiration) / 86400);
+            log_send(mainlog, LOG_CRIT,
+                     "QRZ subscription expires within 30 days (%d days), you really should renew "
+                     "soon...",
+                     (now - q->sub_expiration) / 86400);
          } else if (q->sub_expiration <= now + 604800) {
             // <= 7 days
             // XXX: this should pop up a dialog once per session to alert the user
@@ -210,7 +214,7 @@ bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
          char new_calldata[callsign_len + 1];
          memset(new_calldata, 0, callsign_len + 1);
          snprintf(new_calldata, callsign_len, "%s", callsign);
-//         log_send(mainlog, LOG_INFO, "Got Callsign data <%lu bytes>: %s", callsign_len, new_calldata);
+         //         log_send(mainlog, LOG_INFO, "Got Callsign data <%lu bytes>: %s", callsign_len, new_calldata);
 
          // set the data source
          calldata->origin = DATASRC_QRZ;
@@ -474,7 +478,7 @@ static size_t qrz_http_post_cb(void *ptr, size_t size, size_t nmemb, qrz_string_
    s->ptr[new_len] = '\0';
    s->len = new_len;
 
-//   log_send(mainlog, LOG_DEBUG, "qrz_http_post_cb: read (len=%lu): |%s|", s->len, s->ptr);
+   //   log_send(mainlog, LOG_DEBUG, "qrz_http_post_cb: read (len=%lu): |%s|", s->len, s->ptr);
 
    return size * nmemb;
 }
@@ -516,7 +520,7 @@ bool http_post(const char *url, const char *postdata, char *buf, size_t bufsz) {
    if (postdata != NULL) {
       curl_easy_setopt(curl, CURLOPT_POSTFIELDS, postdata);
    }
-//   log_send(mainlog, LOG_DEBUG, "qrz:http_post: Fetching %s", url);
+   //   log_send(mainlog, LOG_DEBUG, "qrz:http_post: Fetching %s", url);
 
    // send the request
    res = curl_easy_perform(curl);
@@ -575,7 +579,7 @@ bool qrz_start_session(void) {
 
    // send the request, once it completes, we should have all the data
    if (http_post(buf, NULL, outbuf, sizeof(outbuf)) != false) {
-//      log_send(mainlog, LOG_DEBUG, "sending %lu bytes to parser <%s>", strlen(outbuf), outbuf);
+      //      log_send(mainlog, LOG_DEBUG, "sending %lu bytes to parser <%s>", strlen(outbuf), outbuf);
       calldata_t calldata;
       qrz_parse_http_data(outbuf, &calldata);
 
