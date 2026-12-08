@@ -84,3 +84,6 @@ debian/rustyrig-callsign-lookup/*
 
 # Versioned shared-library build products
 *.so.*
+
+# Generated package staging trees (directory-only, never *.install or scripts)
+/debian/*-dbgsym/
