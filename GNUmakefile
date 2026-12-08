@@ -86,6 +86,7 @@ include mk/install.mk
 .PHONY: deb src-deb source-deb
 deb:
 	dpkg-buildpackage -b -us -uc
+	sh debian/clean-generated.sh
 
 src-deb source-deb:
 	@git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git diff --quiet && git diff --cached --quiet || { echo "Commit tracked changes before source packaging" >&2; exit 1; }
