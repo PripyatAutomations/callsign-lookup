@@ -1,0 +1,37 @@
+name: Callsign helper native build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: callsign-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install source build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libglib2.0-dev \
+            libbsd-dev libcrypt-dev libssl-dev libwslay-dev \
+            libev-dev libsqlite3-dev libspatialite-dev sqlite3
+      - name: Install shared runtime without curl development SDK
+        run: |
+          git clone --depth=1 https://github.com/PripyatAutomations/librustyaxe.git /tmp/librustyaxe
+          sudo make -C /tmp/librustyaxe -j2 WITH_UI=false WITH_PULSE=false \
+            WITH_ALSA=false WITH_HTTP_CURL=false install
+          sudo ldconfig
+          pkg-config --modversion librustyaxe
+      - name: Build and run offline callsign helper regression
+        run: |
+          make -j2 LIBRUSTYAXE_PROVIDER=system test
+          if readelf -d bin/callsign-lookup | grep -E 'NEEDED.*libcurl'; then
+            echo 'Standalone callsign lookup still directly links libcurl' >&2
+            exit 1
+          fi
+          echo 'PASS: QRZ uses optional shared HTTP, standalone helper and cache are libcurl-free'
