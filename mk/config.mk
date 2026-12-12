@@ -10,7 +10,7 @@ POSTGRESQL=n
 
 # required libraries: -l${x} will be expanded later...
 common_libs += ev sqlite3
-callsign_lookup_libs += m curl
+callsign_lookup_libs += m
 
 # If building DEBUG release
 ifeq (${DEBUG},y)

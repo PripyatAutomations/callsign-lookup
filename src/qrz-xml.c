@@ -14,7 +14,7 @@
 //
 // Licensed under MIT license, if built without mongoose or GPL if built with.
 #define _XOPEN_SOURCE
-#include <curl/curl.h>
+#include <librustyaxe/http.client.h>
 #include <sys/param.h>
 #include <string.h>
 #include <time.h>
@@ -32,18 +32,6 @@ extern time_t now;
 // XXX: Add some code to support retrying login a few times, if error other than invalid credentials occurs
 static int qrz_login_tries = 0, qrz_max_login_tries = 3;
 static time_t qrz_last_login_try = -1;
-
-static void qrz_init_string(qrz_string_t *s) {
-   s->len = 0;
-   s->ptr = malloc(s->len + 1);
-
-   if (s->ptr == NULL) {
-      fprintf(stderr, "qrz_init_string: out of memory!\n");
-      exit(ENOMEM);
-   }
-
-   s->ptr[0] = '\0';
-}
 
 bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
    char *key = NULL, *message = NULL, *error = NULL;
@@ -456,100 +444,41 @@ bool qrz_parse_http_data(const char *buf, calldata_t *calldata) {
    return false;
 }
 
-// This function is called every time a read completes.
-// we store the result into a qrz_string_t temporarily
-// keep reading until the transfer is finished
-
-static size_t qrz_http_post_cb(void *ptr, size_t size, size_t nmemb, qrz_string_t *s) {
-   size_t new_len = s->len + size * nmemb;
-
-   if (qrz_session != NULL) {
-      qrz_session->last_rx = time(NULL);
-   }
-
-   s->ptr = realloc(s->ptr, new_len + 1);
-
-   if (s->ptr == NULL) {
-      fprintf(stderr, "qrz_http_post_cb: Out of memory!\n");
-      exit(ENOMEM);
-   }
-
-   memcpy(s->ptr + s->len, ptr, size * nmemb);
-   s->ptr[new_len] = '\0';
-   s->len = new_len;
-
-   //   log_send(mainlog, LOG_DEBUG, "qrz_http_post_cb: read (len=%lu): |%s|", s->len, s->ptr);
-
-   return size * nmemb;
-}
-
-// We should probably move to the curl_multi_* api to avoid blocking, or maybe spawn this whole mess into a thread
+/* QRZ XML paid endpoint. Requests share RustyAxe's optional HTTP
+ * backend; no libcurl SDK or library is linked into the lookup process.
+ * Credentials are in the URL per QRZ's historical protocol: require TLS. */
 bool http_post(const char *url, const char *postdata, char *buf, size_t bufsz) {
-   CURL *curl;
-   CURLcode res;
-   qrz_string_t s;
-
-   if (buf == NULL || url == NULL) {
-      log_send(mainlog, LOG_DEBUG, "qrz: http_post called with out <%p>> || url <%p> NULL, this is incorrect!", buf, url);
-
+   if (!url || !buf || bufsz < 2 || !g_str_has_prefix(url, "https://")) {
+      log_send(mainlog, LOG_WARNING, "qrz: rejecting invalid or non-HTTPS request");
       return false;
    }
-
-   curl_global_init(CURL_GLOBAL_ALL);
-
-   // create a curl instance
-   if (!(curl = curl_easy_init())) {
-      log_send(mainlog, LOG_WARNING, "qrz: http_post failed on curl_easy_init()");
-
-      return false;
-   }
-
-   qrz_init_string(&s);
-   curl_easy_setopt(curl, CURLOPT_URL, url);
-   curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, qrz_http_post_cb);
-   curl_easy_setopt(curl, CURLOPT_WRITEDATA, &s);
-
    char useragent[128];
-   memset(useragent, 0, 128);
-   snprintf(useragent, 128, "%s/%s", progname, VERSION);
-
-   curl_easy_setopt(curl, CURLOPT_USERAGENT, useragent);
-   curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 1L);
-
-   // if we have POST data, attach it...
-   if (postdata != NULL) {
-      curl_easy_setopt(curl, CURLOPT_POSTFIELDS, postdata);
-   }
-   //   log_send(mainlog, LOG_DEBUG, "qrz:http_post: Fetching %s", url);
-
-   // send the request
-   res = curl_easy_perform(curl);
-
-   if (res != CURLE_OK) {
-      log_send(mainlog, LOG_CRIT, "qrz: http_post: curl_easy_perform() failed: %s", curl_easy_strerror(res));
-      fprintf(stdout, "+ERROR Error accessing QRZ: %s\n", curl_easy_strerror(res));
+   snprintf(useragent, sizeof(useragent), "%s/%s", progname, VERSION);
+   rr_http_request_t request = {
+      .url = url, .method = postdata ? "POST" : "GET",
+      .body = postdata, .body_length = postdata ? strlen(postdata) : 0,
+      .content_type = postdata ? "application/x-www-form-urlencoded" : NULL,
+      .user_agent = useragent,
+      .connect_timeout_ms = 8000,
+      .timeout_ms = 25000,
+      .max_body = bufsz - 1
+   };
+   rr_http_response_t response = {0};
+   bool ok = rr_http_perform(&request, &response);
+   if (!ok) {
+      log_send(mainlog, LOG_WARNING, "qrz: HTTPS request failed: %s",
+               response.error ? response.error : "transport not installed");
+      fprintf(stdout, "+ERROR Error accessing QRZ: %s\n",
+              response.error ? response.error : "transport unavailable");
       Config.offline = true;
-      // cleanup
-      // free the string since the result was a failure
-      free(s.ptr);
-      s.ptr = NULL;
-      s.len = -1;
-      curl_easy_cleanup(curl);
-      curl_global_cleanup();
-
-      return false;
-   } else if (s.len > 0) {
-      // if anything was retrieved, send it to the parser
-      snprintf(buf, bufsz, "%s", s.ptr);
+   } else {
+      if (response.body && response.length)
+         memcpy(buf, response.body, response.length);
+      buf[response.length] = '\0';
+      if (qrz_session) qrz_session->last_rx = time(NULL);
    }
-   // cleanup
-   free(s.ptr);
-   s.ptr = NULL;
-   s.len = -1;
-   curl_easy_cleanup(curl);
-   curl_global_cleanup();
-
-   return true;
+   rr_http_response_clear(&response);
+   return ok;
 }
 
 bool qrz_start_session(void) {
