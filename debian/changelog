@@ -1,3 +1,12 @@
+rustyrig-callsign-lookup (1.0.10-1) unstable; urgency=medium
+
+  * Route optional paid QRZ XML HTTPS lookups through the shared RustyAxe
+    HTTP service and optional curl provider, retaining the offline FCC cache.
+  * Require HTTPS for QRZ session credentials and bound response size.
+    The standalone helper no longer needs libcurl development libraries.
+
+ -- Pripyat Automations <dangerousdevices@istabpeople.com>  Sat, 12 Dec 2026 15:20:00 -0500
+
 rustyrig-callsign-lookup (1.0.9-1) unstable; urgency=medium
 
   * Release upstream version 1.0.9.
